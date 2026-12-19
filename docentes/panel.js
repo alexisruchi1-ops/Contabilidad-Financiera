@@ -189,7 +189,7 @@
     const { data } = await sb.from("perfiles").select("id,nombre,email,rol,activo");
     estado.perfiles = Object.fromEntries((data || []).map((p) => [p.id, p]));
   }
-  const nombreDe = (id) => (id && estado.perfiles[id] ? estado.perfiles[id].nombre || estado.perfiles[id].email : id ? "Docente" : "Carga inicial");
+  const nombreDe = (id) => (id && estado.perfiles[id] ? estado.perfiles[id].nombre || estado.perfiles[id].email : id ? "Docente" : "Sistema");
   const temaDe = (id) => { const t = estado.temas.find((x) => x.id === id); return t ? `${t.unidad} · ${t.titulo}` : id || "—"; };
 
   function valorCelda(nombre, k, v) {
@@ -384,15 +384,36 @@
     await cargarPerfiles();
     const lista = Object.values(estado.perfiles).sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
     main.innerHTML = `<div class="encabezado"><div><h2>Docentes</h2>
-      <p class="nota">Para sumar un docente: en Supabase, Authentication → Users → Add user, con su mail, una contraseña inicial y "Auto Confirm User". Aparece acá y se le puede cambiar el nombre, el rol o desactivar.</p></div></div>
-      <div class="scroll"><table><thead><tr><th>Nombre</th><th>Mail</th><th>Rol</th><th>Activo</th></tr></thead><tbody>
+      <p class="nota">Al agregar un docente se genera una contraseña temporal para pasársela. La primera vez que entre, el panel le pide que elija la suya.</p></div></div>
+      <form class="tarjeta" id="alta" style="margin-bottom:18px"><h3 style="margin-bottom:12px">Agregar docente</h3>
+        <div class="filtros" style="margin-bottom:8px">
+          <div><label for="an">Nombre</label><input id="an" type="text" required></div>
+          <div><label for="am">Mail</label><input id="am" type="email" required></div>
+          <div><label for="ar">Rol</label><select id="ar"><option value="docente">Docente</option><option value="admin">Administrador</option></select></div>
+        </div><button class="btn pri" type="submit" id="ab">Crear usuario</button></form>
+      <div class="scroll"><table><thead><tr><th>Nombre</th><th>Mail</th><th>Rol</th><th>Activo</th><th></th></tr></thead><tbody>
       ${lista.map((p) => `<tr data-id="${esc(p.id)}">
         <td><input type="text" data-k="nombre" value="${esc(p.nombre)}" aria-label="Nombre"></td>
         <td>${esc(p.email)}</td>
         <td><select data-k="rol" aria-label="Rol"${p.id === estado.perfil.id ? " disabled" : ""}><option value="docente"${p.rol === "docente" ? " selected" : ""}>Docente</option><option value="admin"${p.rol === "admin" ? " selected" : ""}>Administrador</option></select></td>
-        <td><label class="switch"><input type="checkbox" data-k="activo"${p.activo ? " checked" : ""}${p.id === estado.perfil.id ? " disabled" : ""}><i></i></label></td></tr>`).join("")}
+        <td><label class="switch"><input type="checkbox" data-k="activo"${p.activo ? " checked" : ""}${p.id === estado.perfil.id ? " disabled" : ""}><i></i></label></td>
+        <td class="acciones"><button class="btn chico" data-reset="${esc(p.id)}">Restablecer contraseña</button></td></tr>`).join("")}
       </tbody></table></div>`;
-    main.onclick = null;
+    $("alta").onsubmit = async (e) => {
+      e.preventDefault();
+      $("ab").disabled = true;
+      const r = await funcionDocentes({ accion: "crear", email: $("am").value.trim(), nombre: $("an").value.trim(), rol: $("ar").value });
+      $("ab").disabled = false;
+      if (r) { mostrarClave(r, true); mostrar("docentes"); }
+    };
+    main.onclick = async (e) => {
+      const b = e.target.closest("[data-reset]");
+      if (!b) return;
+      const p = estado.perfiles[b.dataset.reset];
+      if (!(await confirmar(`¿Generar una contraseña temporal nueva para ${p.email}? La actual deja de funcionar.`))) return;
+      const r = await funcionDocentes({ accion: "restablecer", id: p.id });
+      if (r) mostrarClave(r, false);
+    };
     main.onchange = async (e) => {
       const k = e.target.dataset?.k, id = e.target.closest("tr")?.dataset.id;
       if (!k || !id) return;
@@ -402,6 +423,33 @@
       aviso("Guardado.");
       estado.perfiles[id][k] = v;
     };
+  }
+
+  async function funcionDocentes(cuerpo) {
+    const { data, error } = await sb.functions.invoke("docentes", { body: cuerpo });
+    if (error) {
+      let m = error.message;
+      try { m = (await error.context.json()).error || m; } catch {}
+      if (/Failed to send|fetch/i.test(m)) m = "No se pudo contactar la función 'docentes'. ¿Está instalada en Supabase?";
+      aviso(m, true);
+      return null;
+    }
+    return data;
+  }
+
+  function mostrarClave(r, nuevo) {
+    const d = $("dialogo"), f = $("dialogo-form");
+    const texto = `Usuario: ${r.email}\nContraseña temporal: ${r.clave}\nIngreso: ${location.origin + location.pathname}`;
+    f.innerHTML = `<h3>${nuevo ? "Docente creado" : "Contraseña restablecida"}</h3>
+      <p>Pasale estos datos. Al entrar, el panel le va a pedir que elija su propia contraseña. Esta pantalla no se vuelve a mostrar.</p>
+      <div class="tarjeta" style="background:var(--tarjeta);font-size:17px"><div>Usuario: <strong>${esc(r.email)}</strong></div>
+        <div>Contraseña temporal: <strong style="font-family:monospace;font-size:19px">${esc(r.clave)}</strong></div></div>
+      <div class="fila" style="margin-top:16px"><button class="btn" type="button" id="copiar">Copiar datos</button><span class="espacio"></span><button class="btn pri" value="ok">Listo</button></div>`;
+    $("copiar").onclick = async () => {
+      try { await navigator.clipboard.writeText(texto); aviso("Copiado."); } catch { aviso("No se pudo copiar: seleccioná el texto a mano.", true); }
+    };
+    d.onclose = null;
+    d.showModal();
   }
 
   // ---------- Sesión ----------
@@ -415,6 +463,7 @@
     const { data: perfil } = await sb.from("perfiles").select("*").eq("id", session.user.id).maybeSingle();
     $("quien").textContent = perfil?.nombre || session.user.email;
     if (!perfil || !perfil.activo) return ver("vista-sin-permiso");
+    if (session.user.user_metadata?.debe_cambiar_clave) return ver("vista-clave");
     estado.perfil = perfil;
     await Promise.all([cargarPerfiles(), cargarTemas()]);
     ver("vista-panel");
@@ -438,7 +487,7 @@
   };
   $("form-clave").onsubmit = async (e) => {
     e.preventDefault();
-    const { error } = await sb.auth.updateUser({ password: $("clave-nueva").value });
+    const { error } = await sb.auth.updateUser({ password: $("clave-nueva").value, data: { debe_cambiar_clave: false } });
     if (error) return aviso(errorDe(error), true);
     aviso("Contraseña actualizada.");
     entrar((await sb.auth.getSession()).data.session);
