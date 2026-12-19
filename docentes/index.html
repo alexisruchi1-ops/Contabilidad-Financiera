@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel docente · Contabilidad Financiera</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/estilo.css">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header class="barra">
+  <div class="fila">
+    <div class="marca"><b>.UBA</b><span>ECONÓMICAS</span></div>
+    <span class="pildora">Panel docente</span>
+  </div>
+  <div class="fila">
+    <div class="curso"><div>Contabilidad Financiera</div><div>Curso de <strong>Carlos A. Rapisarda</strong></div></div>
+    <div id="sesion" class="fila" hidden>
+      <span id="quien" class="nota"></span>
+      <button id="salir" class="btn chico">Salir</button>
+    </div>
+  </div>
+</header>
+
+<!-- Ingreso -->
+<main id="vista-login" class="login" hidden>
+  <div class="circulo c1" aria-hidden="true"></div>
+  <div class="circulo c2" aria-hidden="true"></div>
+  <form id="form-login" class="tarjeta login-caja">
+    <h1>Panel<br>docente</h1>
+    <p class="nota">Ingresá con el usuario que te dio la coordinación.</p>
+    <div class="campo"><label for="email">Mail</label><input id="email" type="email" autocomplete="username" required></div>
+    <div class="campo"><label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" required></div>
+    <p id="login-error" class="error" hidden></p>
+    <div class="fila">
+      <button class="btn pri" type="submit">Ingresar</button>
+      <button class="btn" type="button" id="olvide">Olvidé mi contraseña</button>
+    </div>
+  </form>
+</main>
+
+<!-- Nueva contraseña (al volver del mail de recuperación) -->
+<main id="vista-clave" class="login" hidden>
+  <form id="form-clave" class="tarjeta login-caja">
+    <h2>Elegí una contraseña nueva</h2>
+    <div class="campo"><label for="clave-nueva">Contraseña nueva (mínimo 8 caracteres)</label><input id="clave-nueva" type="password" autocomplete="new-password" minlength="8" required></div>
+    <button class="btn pri" type="submit">Guardar</button>
+  </form>
+</main>
+
+<!-- Panel -->
+<div id="vista-panel" hidden>
+  <nav class="pestanas scroll" id="pestanas" aria-label="Secciones"></nav>
+  <main class="contenido" id="seccion"></main>
+</div>
+
+<main id="vista-sin-permiso" class="contenido" hidden>
+  <h2>Tu usuario no tiene acceso al panel</h2>
+  <p>Pedile a la coordinación que active tu perfil de docente.</p>
+</main>
+
+<dialog id="dialogo"><form method="dialog" id="dialogo-form"></form></dialog>
+<div id="aviso" class="aviso" hidden role="status"></div>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/vendor/supabase-2.120.0.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

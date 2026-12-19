@@ -1,0 +1,39 @@
+.login { position: relative; min-height: calc(100vh - 70px); display: grid; place-items: center; padding: 32px 16px; overflow: hidden; }
+.login-caja { position: relative; z-index: 1; width: min(440px, 100%); padding: 32px; }
+.login-caja h1 { color: var(--coral); margin-bottom: 10px; font-size: clamp(40px, 6vw, 56px); line-height: 1.02; }
+.login-caja h2 { margin-bottom: 16px; }
+.circulo { position: absolute; border-radius: 50%; z-index: 0; }
+.c1 { width: 55vmax; height: 55vmax; background: rgba(246,169,122,.35); top: -18vmax; right: -12vmax; }
+.c2 { width: 45vmax; height: 45vmax; background: rgba(200,210,220,.55); bottom: -20vmax; right: 8vmax; }
+
+.pestanas { display: flex; gap: 4px; padding: 0 max(4vw, 16px); border-bottom: 1px solid var(--gris); background: var(--crema); }
+.pestanas button {
+  flex: none; background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer;
+  padding: 14px 12px 11px; font-weight: 600; color: var(--gris-3); min-height: 48px;
+}
+.pestanas button[aria-current=page] { color: var(--petroleo); border-bottom-color: var(--coral); }
+
+.encabezado { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; margin-bottom: 18px; }
+.encabezado p { margin: 6px 0 0; max-width: 70ch; }
+.filtros { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.filtros > * { flex: 1 1 200px; max-width: 320px; }
+
+/* Roadmap de temas */
+.roadmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.tema { background: var(--blanco); border: 1px solid var(--gris); border-radius: var(--radio); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.tema.on { border-color: var(--coral); box-shadow: inset 4px 0 0 var(--coral); }
+.tema .num { color: var(--coral); font-weight: 800; font-size: 26px; line-height: 1; }
+.tema h3 { font-size: 17px; }
+.tema .meta { font-size: 13px; color: var(--gris-3); }
+.tema .pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
+
+.chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--tarjeta); color: var(--petroleo); }
+.chip.si { background: #E3F1EA; color: var(--ok); }
+.chip.no { background: var(--tarjeta); color: var(--gris-3); }
+.chip.coral { background: #FDE5DE; color: #B23E22; }
+
+.cambios { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.cambios li { margin: 2px 0; }
+.cambios del { color: #B3261E; }
+.cambios ins { color: var(--ok); text-decoration: none; }
+.vacio { padding: 32px; text-align: center; color: var(--gris-3); background: var(--blanco); border-radius: var(--radio); border: 1px dashed var(--gris); }
