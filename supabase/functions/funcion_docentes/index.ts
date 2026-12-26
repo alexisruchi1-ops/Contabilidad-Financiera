@@ -1,4 +1,4 @@
-// Edge Function "docentes": alta de docentes y restablecimiento de contraseñas.
+// Edge Function "funcion_docentes": alta, restablecimiento de contraseña y baja de docentes.
 // Solo la puede usar un administrador activo. La clave secreta (service role)
 // la provee Supabase dentro de la función y nunca llega al navegador.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
@@ -68,6 +68,19 @@ Deno.serve(async (req) => {
     if (error) return responder({ error: error.message }, 400);
     await registrar(id, "cambio", { email: actual.user.email, accion: "Contraseña restablecida" });
     return responder({ ok: true, email: actual.user.email, clave });
+  }
+
+  if (cuerpo.accion === "eliminar") {
+    const id = String(cuerpo.id ?? "");
+    if (id === quien.user.id) return responder({ error: "No podés eliminar tu propio usuario" }, 400);
+    const { data: p } = await servicio.from("perfiles").select("email, nombre, rol").eq("id", id).maybeSingle();
+    if (!p) return responder({ error: "No se encontró el docente" }, 404);
+    const { error } = await servicio.auth.admin.deleteUser(id);
+    if (error && !/not.?found/i.test(error.message)) return responder({ error: error.message }, 400);
+    // El perfil se conserva (marcado como eliminado) para que el historial siga mostrando su nombre.
+    await servicio.from("perfiles").update({ activo: false, eliminado_en: new Date().toISOString() }).eq("id", id);
+    await servicio.from("historial").insert({ tabla: "perfiles", fila_id: id, accion: "baja", usuario: quien.user.id, antes: p, despues: null });
+    return responder({ ok: true });
   }
 
   return responder({ error: "Acción desconocida" }, 400);

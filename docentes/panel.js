@@ -186,10 +186,14 @@
     estado.temas = data;
   }
   async function cargarPerfiles() {
-    const { data } = await sb.from("perfiles").select("id,nombre,email,rol,activo");
+    const { data } = await sb.from("perfiles").select("id,nombre,email,rol,activo,eliminado_en");
     estado.perfiles = Object.fromEntries((data || []).map((p) => [p.id, p]));
   }
-  const nombreDe = (id) => (id && estado.perfiles[id] ? estado.perfiles[id].nombre || estado.perfiles[id].email : id ? "Docente" : "Sistema");
+  const nombreDe = (id) => {
+    const p = id && estado.perfiles[id];
+    if (!p) return id ? "Docente" : "Sistema";
+    return (p.nombre || p.email) + (p.eliminado_en ? " (eliminado)" : "");
+  };
   const temaDe = (id) => { const t = estado.temas.find((x) => x.id === id); return t ? `${t.unidad} · ${t.titulo}` : id || "—"; };
 
   function valorCelda(nombre, k, v) {
@@ -382,9 +386,9 @@
 
   async function vistaDocentes(main) {
     await cargarPerfiles();
-    const lista = Object.values(estado.perfiles).sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
+    const lista = Object.values(estado.perfiles).filter((p) => !p.eliminado_en).sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
     main.innerHTML = `<div class="encabezado"><div><h2>Docentes</h2>
-      <p class="nota">Al agregar un docente se genera una contraseña temporal para pasársela. La primera vez que entre, el panel le pide que elija la suya.</p></div></div>
+      <p class="nota">Al agregar un docente se genera una contraseña temporal para pasársela. La primera vez que entre, el panel le pide que elija la suya. "Activo" suspende el acceso sin borrar al docente; "Eliminar" borra su usuario pero conserva su nombre en el historial.</p></div></div>
       <form class="tarjeta" id="alta" style="margin-bottom:18px"><h3 style="margin-bottom:12px">Agregar docente</h3>
         <div class="filtros" style="margin-bottom:8px">
           <div><label for="an">Nombre</label><input id="an" type="text" required></div>
@@ -397,7 +401,8 @@
         <td>${esc(p.email)}</td>
         <td><select data-k="rol" aria-label="Rol"${p.id === estado.perfil.id ? " disabled" : ""}><option value="docente"${p.rol === "docente" ? " selected" : ""}>Docente</option><option value="admin"${p.rol === "admin" ? " selected" : ""}>Administrador</option></select></td>
         <td><label class="switch"><input type="checkbox" data-k="activo"${p.activo ? " checked" : ""}${p.id === estado.perfil.id ? " disabled" : ""}><i></i></label></td>
-        <td class="acciones"><button class="btn chico" data-reset="${esc(p.id)}">Restablecer contraseña</button></td></tr>`).join("")}
+        <td class="acciones"><button class="btn chico" data-reset="${esc(p.id)}">Restablecer contraseña</button>
+          ${p.id === estado.perfil.id ? "" : `<button class="btn chico peligro" data-del="${esc(p.id)}">Eliminar</button>`}</td></tr>`).join("")}
       </tbody></table></div>`;
     $("alta").onsubmit = async (e) => {
       e.preventDefault();
@@ -407,6 +412,14 @@
       if (r) { mostrarClave(r, true); mostrar("docentes"); }
     };
     main.onclick = async (e) => {
+      const del = e.target.closest("[data-del]");
+      if (del) {
+        const p = estado.perfiles[del.dataset.del];
+        if (!(await confirmar(`¿Eliminar a ${p.nombre || p.email}? No va a poder ingresar más. Sus cambios siguen en el historial con su nombre.`))) return;
+        const r = await funcionDocentes({ accion: "eliminar", id: p.id });
+        if (r) { aviso("Docente eliminado."); mostrar("docentes"); }
+        return;
+      }
       const b = e.target.closest("[data-reset]");
       if (!b) return;
       const p = estado.perfiles[b.dataset.reset];
