@@ -20,6 +20,7 @@
     <div class="curso"><div>Contabilidad Financiera</div><div>Curso de <strong>Carlos A. Rapisarda</strong></div></div>
     <div id="sesion" class="fila" hidden>
       <span id="quien" class="nota"></span>
+      <button id="cambiar-clave" class="btn chico">Cambiar contraseña</button>
       <button id="salir" class="btn chico">Salir</button>
     </div>
   </div>
@@ -47,7 +48,8 @@
   <form id="form-clave" class="tarjeta login-caja">
     <h2>Elegí una contraseña nueva</h2>
     <div class="campo"><label for="clave-nueva">Contraseña nueva (mínimo 8 caracteres)</label><input id="clave-nueva" type="password" autocomplete="new-password" minlength="8" required></div>
-    <button class="btn pri" type="submit">Guardar</button>
+    <div class="fila"><button class="btn pri" type="submit">Guardar</button>
+      <button class="btn" type="button" id="cancelar-clave" hidden>Cancelar</button></div>
   </form>
 </main>
 

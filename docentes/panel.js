@@ -463,7 +463,7 @@
     const { data: perfil } = await sb.from("perfiles").select("*").eq("id", session.user.id).maybeSingle();
     $("quien").textContent = perfil?.nombre || session.user.email;
     if (!perfil || !perfil.activo) return ver("vista-sin-permiso");
-    if (session.user.user_metadata?.debe_cambiar_clave) return ver("vista-clave");
+    if (session.user.user_metadata?.debe_cambiar_clave) { $("cancelar-clave").hidden = true; return ver("vista-clave"); }
     estado.perfil = perfil;
     await Promise.all([cargarPerfiles(), cargarTemas()]);
     ver("vista-panel");
@@ -493,10 +493,12 @@
     entrar((await sb.auth.getSession()).data.session);
   };
   $("salir").onclick = () => sb.auth.signOut();
+  $("cambiar-clave").onclick = () => { $("clave-nueva").value = ""; $("cancelar-clave").hidden = false; ver("vista-clave"); $("sesion").hidden = false; $("clave-nueva").focus(); };
+  $("cancelar-clave").onclick = () => { ver("vista-panel"); };
   $("pestanas").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) mostrar(b.dataset.s); };
 
   sb.auth.onAuthStateChange((evento, session) => {
-    if (evento === "PASSWORD_RECOVERY") return ver("vista-clave");
+    if (evento === "PASSWORD_RECOVERY") { $("cancelar-clave").hidden = true; return ver("vista-clave"); }
     if (evento === "SIGNED_IN" && estado.perfil && session?.user.id === estado.perfil.id) return; // misma sesión: no recargar
     if (evento === "SIGNED_IN" || evento === "SIGNED_OUT" || evento === "INITIAL_SESSION") setTimeout(() => entrar(session), 0);
   });
