@@ -426,11 +426,11 @@
   }
 
   async function funcionDocentes(cuerpo) {
-    const { data, error } = await sb.functions.invoke("docentes", { body: cuerpo });
+    const { data, error } = await sb.functions.invoke("funcion_docentes", { body: cuerpo });
     if (error) {
       let m = error.message;
       try { m = (await error.context.json()).error || m; } catch {}
-      if (/Failed to send|fetch/i.test(m)) m = "No se pudo contactar la función 'docentes'. ¿Está instalada en Supabase?";
+      if (/Failed to send|fetch/i.test(m)) m = "No se pudo contactar la función 'funcion_docentes'. ¿Está instalada en Supabase?";
       aviso(m, true);
       return null;
     }
