@@ -276,3 +276,8 @@ grant select, insert, update, delete on public.temas, public.materiales, public.
 grant select on public.eventos, public.calificaciones, public.historial, public.perfiles to authenticated;
 grant update on public.perfiles to authenticated;
 revoke all on public.eventos, public.calificaciones, public.historial, public.padron, public.notas_internas, public.perfiles from anon;
+
+-- La función de alta de docentes (Edge Function) usa el rol service_role.
+grant usage on schema public to service_role;
+grant select, insert, update on public.perfiles to service_role;
+grant select, insert on public.historial to service_role;
